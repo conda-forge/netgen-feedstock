@@ -1,0 +1,26 @@
+Subject: [PATCH] fix(arm64): NEON int64 compare types for GCC 14
+
+Carried from looooo/netgen f8194bf (Lorenz Lechner), not in upstream
+v6.2.2608. Use vceqq_s64 and vreinterpretq_s64_u64 for mask64 SIMD ops;
+fixes the linux-aarch64 build with GCC 14+ (vceqq_u64 / implicit
+uint64x2_t conversion).
+
+diff --git a/libsrc/core/simd_arm64.hpp b/libsrc/core/simd_arm64.hpp
+index 82edaffeb..381caec28 100644
+--- a/libsrc/core/simd_arm64.hpp
++++ b/libsrc/core/simd_arm64.hpp
+@@ -158,12 +158,12 @@ namespace ngcore
+ 
+   NETGEN_INLINE SIMD<mask64,2> operator== (SIMD<int64_t> a, SIMD<int64_t> b)
+   {
+-    return vceqq_u64(a.Data(), b.Data());
++    return vreinterpretq_s64_u64(vceqq_s64(a.Data(), b.Data()));
+   }
+   
+   NETGEN_INLINE SIMD<mask64,2> operator> (SIMD<int64_t> a, SIMD<int64_t> b)
+   {
+-    return vcgtq_s64(a.Data(), b.Data());
++    return vreinterpretq_s64_u64(vcgtq_s64(a.Data(), b.Data()));
+   }
+ 
+   

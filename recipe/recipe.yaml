@@ -2,25 +2,26 @@ schema_version: 1
 
 context:
   name: netgen
-  version: "6.2.2602"
-  sha256: "550f2300b8894b49270f6453666043eca3d943f6eabb060785707d2b82e12609"
+  version: "6.2.2608"
+  sha256: "64b49bc7407db9a22e61b9f5c9bddf01875df3f0c7c306e77110ba00b2f30813"
 
 package:
   name: ${{ name }}
   version: ${{ version }}
 
 source:
-  url: https://github.com/looooo/netgen/archive/refs/tags/v${{ version }}.tar.gz
+  url: https://github.com/NGSolve/netgen/archive/refs/tags/v${{ version }}.tar.gz
   sha256: ${{ sha256 }}
   patches:
+    # egg-info file named after NETGEN_VERSION_PYTHON, so pip/uv/pixi accept it
     - patches/fix-egg-info-name.patch
-    # Drop the vendored SALOME Partition_* sources and adapt to OCCT 8.0.0
-    # (cherry-pick of NGSolve/netgen commit e96aa9c "fixes for compatibility with occ 8.0").
-    - patches/occt8-compat.patch
-    - patches/occt8-array1-ctor-ambiguity.patch
+    # carried from looooo/netgen f8194bf: NEON int64 compares for GCC 14+ (linux-aarch64)
+    - patches/neon-int64-compare.patch
+    # carried from looooo/netgen ceb3de4: second order turns PRISM into PRISM15
+    - patches/prism-to-prism15.patch
 
 build:
-  number: 4
+  number: 0
 
 requirements:
   build:
@@ -31,7 +32,8 @@ requirements:
   host:
     - occt
     - python
-    - pybind11 ==3.0.1
+    - pybind11
+    - pybind11-abi
     - zlib
   run:
     - occt
@@ -48,6 +50,12 @@ tests:
           imports:
             - netgen
             - numpy
+            - pyngcore
+            - netgen.meshing
+            - netgen.geom2d
+            - netgen.csg
+            - netgen.occ
+            - netgen.config
 
     else:
       - script:
@@ -56,6 +64,32 @@ tests:
           # `source` = files from extracted tarball ($SRC_DIR); `recipe` = recipe dir ($RECIPE_DIR)
           recipe:
             - debug_osx_import.py
+  - package_contents:
+      # build.bat installs under %PREFIX% (not Library), so Windows checks plain paths
+      include:
+        - if: unix
+          then: [netgen/nginterface.h, netgen/core/ngcore.hpp, netgen/include/netgen_version.hpp]
+      lib:
+        - if: unix
+          then: [ngcore, nglib]
+      files:
+        - lib/cmake/netgen/NetgenConfig.cmake
+        - if: win
+          then: [include/netgen/nginterface.h, include/netgen/include/netgen_version.hpp]
+  # version stamps, relative install layout, build options and a CMake consumer
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - cmake
+        - ninja
+    script:
+      env:
+        NG_TEST_VERSION: ${{ version }}
+        NG_TEST_MPI: nompi
+      content:
+        - python tests/test_netgen.py
 
 about:
   license: LGPL-2.1-only
@@ -72,6 +106,7 @@ about:
   documentation: https://ngsolve.org
 
 extra:
+  feedstock-name: netgen
   recipe-maintainers:
     - oursland
     - looooo
