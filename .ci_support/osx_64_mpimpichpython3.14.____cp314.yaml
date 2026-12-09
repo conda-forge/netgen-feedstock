@@ -1,0 +1,38 @@
+MACOSX_SDK_VERSION:
+- '11.0'
+c_stdlib:
+- macosx_deployment_target
+c_stdlib_version:
+- '11.0'
+channel_sources:
+- conda-forge
+channel_targets:
+- conda-forge main
+cxx_compiler:
+- clangxx
+cxx_compiler_version:
+- '22'
+macos_machine:
+- x86_64-apple-darwin13.4.0
+metis:
+- 5.1.0
+mpi:
+- mpich
+mpich:
+- '4'
+occt:
+- 8.0.2
+openmpi:
+- '5'
+pin_run_as_build:
+  python:
+    min_pin: x.x
+    max_pin: x.x
+pybind11_abi:
+- '11'
+python:
+- 3.14.* *_cp314
+target_platform:
+- osx-64
+zlib:
+- '1'
