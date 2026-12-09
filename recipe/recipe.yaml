@@ -99,9 +99,15 @@ tests:
         - if: unix
           then: [ngcore, nglib]
       files:
-        - lib/cmake/netgen/NetgenConfig.cmake
+        - if: unix
+          then: [lib/cmake/netgen/NetgenConfig.cmake]
+        # Windows paths ignore case: when the Python package already has Lib/, the
+        # archive records the CMake files under Lib/ instead of lib/
         - if: win
-          then: [include/netgen/nginterface.h, include/netgen/include/netgen_version.hpp]
+          then:
+            - "[Ll]ib/cmake/netgen/NetgenConfig.cmake"
+            - include/netgen/nginterface.h
+            - include/netgen/include/netgen_version.hpp
   # version stamps, relative install layout, build options and a CMake consumer
   - files:
       recipe:
