@@ -4,6 +4,11 @@ context:
   name: netgen
   version: "6.2.2608"
   sha256: "64b49bc7407db9a22e61b9f5c9bddf01875df3f0c7c306e77110ba00b2f30813"
+  build_base: 0
+  mpi: ${{ mpi | default('nompi') }}
+  mpi_prefix: ${{ 'nompi' if mpi == 'nompi' else 'mpi_' + mpi }}
+  # nompi gets +100 so the solver prefers it unless an MPI build is requested
+  build: ${{ build_base + 100 if mpi == 'nompi' else build_base }}
 
 package:
   name: ${{ name }}
@@ -21,25 +26,46 @@ source:
     - patches/prism-to-prism15.patch
 
 build:
-  number: 0
+  number: ${{ build }}
+  string: ${{ mpi_prefix }}_py${{ python | version_to_buildstring }}h${{ hash }}_${{ build }}
+  script:
+    env:
+      NG_MPI: ${{ mpi }}
 
 requirements:
+  # MPI variants export the MPI build string (an add-on built against them must run with
+  # that MPI, since PARALLEL changes NgMPI_Comm); nompi exports the version pin only, as hdf5
+  run_exports:
+    - ${{ pin_subpackage('netgen', upper_bound='x.x.x') }}
+    - if: mpi != 'nompi'
+      then: netgen * ${{ mpi_prefix }}_*
   build:
     - ${{ stdlib("c") }}
     - ${{ compiler('cxx') }}
     - ninja
     - cmake
+    - if: build_platform != host_platform and mpi == 'openmpi'
+      then: openmpi
   host:
     - occt
     - python
     - pybind11
     - pybind11-abi
     - zlib
+    - if: mpi != 'nompi'
+      then:
+        - ${{ mpi }}
+        - metis
+        - mpi4py
   run:
     - occt
     - python
     - zlib
     - numpy
+    - if: mpi != 'nompi'
+      then:
+        - ${{ mpi }}
+        - mpi4py
 
 tests:
   # On macOS the generic `python: imports` test often segfaults before any extra test runs
@@ -87,9 +113,30 @@ tests:
     script:
       env:
         NG_TEST_VERSION: ${{ version }}
-        NG_TEST_MPI: nompi
+        NG_TEST_MPI: ${{ mpi }}
       content:
         - python tests/test_netgen.py
+  # 3 ranks: rank 0 holds no elements after Distribute, and 2 ranks give one partition,
+  # which skips METIS
+  - if: mpi != 'nompi'
+    then:
+      - files:
+          recipe:
+            - tests/
+        script:
+          env:
+            NG_TEST_VERSION: ${{ version }}
+            # Open MPI (repeated so the test does not depend on activate.d)
+            OMPI_MCA_plm_ssh_agent: "false"
+            OMPI_MCA_pml: ob1
+            OMPI_MCA_btl: self,tcp
+            OMPI_MCA_rmaps_base_oversubscribe: "yes"
+            PRTE_MCA_rmaps_default_mapping_policy: ":oversubscribe"
+            # MPICH: Hydra starts ranks by fork, not ssh; libfabric over TCP
+            HYDRA_LAUNCHER: fork
+            FI_PROVIDER: tcp
+          content:
+            - mpiexec -n 3 python tests/test_netgen_mpi.py
 
 about:
   license: LGPL-2.1-only

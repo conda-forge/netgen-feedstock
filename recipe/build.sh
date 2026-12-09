@@ -26,6 +26,16 @@ else
   )
 fi
 
+# MPI variants: direct mode (no run-time wrapper), the MPI of the variant
+if [[ "${NG_MPI:-nompi}" == "nompi" ]]; then
+  _MPI_ARGS=(-D USE_MPI=OFF)
+else
+  _MPI_ARGS=(-D USE_MPI=ON -D USE_MPI_WRAPPER=OFF)
+  if [[ "${CONDA_BUILD_CROSS_COMPILATION:-}" == "1" && "${NG_MPI}" == "openmpi" ]]; then
+    export OPAL_PREFIX="${PREFIX}"
+  fi
+fi
+
 # USE_NATIVE_ARCH=OFF and an empty NG_COMPILE_FLAGS keep the baseline SIMD
 # width, which ngsolve must share with netgen.
 cmake -G "Ninja" \
@@ -48,6 +58,7 @@ cmake -G "Ninja" \
       -D USE_SUPERBUILD=OFF \
       -D BUILD_FOR_CONDA=ON \
       -D Python3_ROOT_DIR="$PREFIX" \
+      "${_MPI_ARGS[@]}" \
       "${_RPATH_EXTRA[@]}" \
       ${CMAKE_PLATFORM_FLAGS[@]} \
       ..

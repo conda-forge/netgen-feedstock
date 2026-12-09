@@ -24,6 +24,7 @@ cmake -G "Ninja" ^
       -D USE_NATIVE_ARCH=OFF ^
       -D NG_COMPILE_FLAGS="" ^
       -D PREFER_SYSTEM_PYBIND11=ON ^
+      -D USE_MPI=OFF ^
       -D USE_OCC=ON ^
       -D USE_PYTHON=ON ^
       -D USE_GUI=OFF ^
