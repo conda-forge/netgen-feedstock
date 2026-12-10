@@ -1,0 +1,59 @@
+Subject: [PATCH] fix(arm64): plain NEON fallback for complex FMA without FCMA
+
+simd_arm64.hpp calls the FCMLA intrinsics (vcmla*) unconditionally. They
+need the Armv8.3 complex-number extension, so a baseline armv8-a build
+(conda-forge linux-aarch64) fails to compile them, and forcing +fcma would
+make the binaries crash on CPUs without it (Neoverse N1, Graviton2).
+Use FCMLA when __ARM_FEATURE_COMPLEX is defined, else two NEON FMAs that
+give the same result.
+
+--- a/libsrc/core/simd_arm64.hpp
++++ b/libsrc/core/simd_arm64.hpp
+@@ -246,8 +246,15 @@
+ 
+   NETGEN_INLINE void FMAComplex (SIMD<float,2> a, SIMD<float,2> b, SIMD<float,2> & c)
+   {
++#ifdef __ARM_FEATURE_COMPLEX
+     auto tmp = vcmla_f32(c.Data(), a.Data(), b.Data());
+     c = vcmla_rot90_f32(tmp, a.Data(), b.Data());
++#else
++    // without FCMLA: c += are*(bre,bim) + aim*(-bim,bre)
++    float32x2_t bswap = vmul_f32(vrev64_f32(b.Data()), float32x2_t{-1.0f, 1.0f});
++    float32x2_t tmp = vfma_lane_f32(c.Data(), b.Data(), a.Data(), 0);
++    c = vfma_lane_f32(tmp, bswap, a.Data(), 1);
++#endif
+   }
+ 
+   NETGEN_INLINE SIMD<float,2> operator+ (SIMD<float,2> a, SIMD<float,2> b)
+@@ -340,8 +347,15 @@
+   // c += a*b    (a0re, a0im, a1re, a1im, ...),
+   NETGEN_INLINE void FMAComplex (SIMD<float,4> a, SIMD<float,4> b, SIMD<float,4> & c)
+   {
++#ifdef __ARM_FEATURE_COMPLEX
+     auto tmp = vcmlaq_f32(c.Data(), a.Data(), b.Data());   // are * b
+     c = vcmlaq_rot90_f32(tmp, a.Data(), b.Data());    // += i*aim * b
++#else
++    // without FCMLA: c += are*(bre,bim) + aim*(-bim,bre)
++    float32x4_t bswap = vmulq_f32(vrev64q_f32(b.Data()), float32x4_t{-1.0f, 1.0f, -1.0f, 1.0f});
++    float32x4_t tmp = vfmaq_f32(c.Data(), vtrn1q_f32(a.Data(), a.Data()), b.Data());
++    c = vfmaq_f32(tmp, vtrn2q_f32(a.Data(), a.Data()), bswap);
++#endif
+   }
+ 
+ 
+@@ -488,8 +502,15 @@
+   // c += a*b    (a0re, a0im, a1re, a1im, ...), 
+   NETGEN_INLINE void FMAComplex (SIMD<double,2> a, SIMD<double,2> b, SIMD<double,2> & c)
+   {
++#ifdef __ARM_FEATURE_COMPLEX
+     auto tmp = vcmlaq_f64(c.Data(), a.Data(), b.Data());   // are * b
+     c = vcmlaq_rot90_f64(tmp, a.Data(), b.Data());    // += i*aim * b
++#else
++    // without FCMLA: c += are*(bre,bim) + aim*(-bim,bre)
++    float64x2_t bswap = vmulq_f64(vextq_f64(b.Data(), b.Data(), 1), float64x2_t{-1.0, 1.0});
++    float64x2_t tmp = vfmaq_laneq_f64(c.Data(), b.Data(), a.Data(), 0);
++    c = vfmaq_laneq_f64(tmp, bswap, a.Data(), 1);
++#endif
+   }
+ 
+   NETGEN_INLINE void FMAComplex (SIMD<double,4> a, SIMD<double,4> b, SIMD<double,4> & c)

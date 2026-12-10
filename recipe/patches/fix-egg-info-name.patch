@@ -1,20 +1,24 @@
-diff --git a/CMakeLists.txt b/CMakeLists.txt
---- CMakeLists.txt
-+++ CMakeLists.txt
-@@ -692,14 +692,14 @@
- endif(UNIX)
+Subject: [PATCH] Name the egg-info file after NETGEN_VERSION_PYTHON
+
+Upstream installs netgen_mesher-py3.egg-info. pip, uv and pixi parse the
+version out of the file name and reject "py3" (netgen-feedstock #58/#59).
+Use the same PEP 440 version the file already carries in its Version line,
+so the file name and its content agree.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -681,12 +681,12 @@
  
  if(USE_PYTHON AND NOT SKBUILD)
    # install egg file to let python/pip know that Netgen ist installed
 -  file( WRITE "netgen_mesher-py3.egg-info"
-+  file( WRITE "netgen_mesher-${NETGEN_VERSION_MAJOR}.${NETGEN_VERSION_MINOR}.${NETGEN_VERSION_PATCH}.post${NETGEN_VERSION_TWEAK}.egg-info"
++  file( WRITE "netgen_mesher-${NETGEN_VERSION_PYTHON}.egg-info"
  "Metadata-Version: 2.1
  Name: netgen-mesher
- Version: ${NETGEN_VERSION_MAJOR}.${NETGEN_VERSION_MINOR}.${NETGEN_VERSION_PATCH}.post${NETGEN_VERSION_TWEAK}
+ Version: ${NETGEN_VERSION_PYTHON}
  ")
 -  install(FILES netgen_mesher-py3.egg-info DESTINATION ${NG_INSTALL_DIR_PYTHON} COMPONENT netgen)
-+  install(FILES netgen_mesher-${NETGEN_VERSION_MAJOR}.${NETGEN_VERSION_MINOR}.${NETGEN_VERSION_PATCH}.post${NETGEN_VERSION_TWEAK}.egg-info DESTINATION ${NG_INSTALL_DIR_PYTHON} COMPONENT netgen)
++  install(FILES netgen_mesher-${NETGEN_VERSION_PYTHON}.egg-info DESTINATION ${NG_INSTALL_DIR_PYTHON} COMPONENT netgen)
  endif()
  
  if(APPLE AND NOT SKBUILD)
-     # create some auxiliary files

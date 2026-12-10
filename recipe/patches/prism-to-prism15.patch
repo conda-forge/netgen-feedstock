@@ -1,0 +1,25 @@
+Subject: [PATCH] Convert PRISM to PRISM15 if second order is applied
+
+Carried from looooo/netgen ceb3de4 (marioalexis), not in upstream
+v6.2.2608; keeps the second-order meshing behaviour of the previous
+conda-forge netgen (used by FreeCAD) unchanged. Rebased onto v6.2.2608,
+whose secondorder.cpp is indented with spaces instead of tabs.
+
+--- a/libsrc/meshing/secondorder.cpp
++++ b/libsrc/meshing/secondorder.cpp
+@@ -289,7 +289,6 @@
+               onp = 4;
+               break;
+             }
+-          case PRISM:
+           case PRISM12:
+             {
+               betw = betw_prism;
+@@ -297,6 +296,7 @@
+               onp = 6;
+               break;
+             }
++          case PRISM:
+           case PRISM15:
+             {
+               betw = betw_prism15;
