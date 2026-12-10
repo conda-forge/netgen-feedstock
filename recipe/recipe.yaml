@@ -24,6 +24,8 @@ source:
     - patches/neon-int64-compare.patch
     # carried from looooo/netgen ceb3de4: second order turns PRISM into PRISM15
     - patches/prism-to-prism15.patch
+    # plain NEON for complex FMA when the CPU target lacks FCMA (baseline armv8-a)
+    - patches/arm64-fcma-fallback.patch
 
 build:
   number: ${{ build }}
